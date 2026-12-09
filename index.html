@@ -214,7 +214,7 @@
     const ROOM_DEFINITIONS = [
       // อาคาร 1: ชั้นเดียว (10 ห้อง) เตียงเดี่ยวทั้งหมด
       ...[2, 3, 4, 5, 6, 7, 9, 10, 11, 12].map(num => ({
-        id: A1-${String(num).padStart(2, '0')},
+        id: `A1-${String(num).padStart(2, '0')}`,
         building: 'A1',
         buildingName: 'อาคาร 1 (ชั้นเดียว)',
         roomNumber: String(num),
@@ -222,7 +222,7 @@
       })),
       // อาคาร 2: 2 ชั้น (16 ห้อง)
       ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17].map(num => ({
-        id: A2-${String(num).padStart(2, '0')},
+        id: `A2-${String(num).padStart(2, '0')}`,
         building: 'A2',
         buildingName: 'อาคาร 2 (2 ชั้น)',
         roomNumber: String(num),
@@ -240,7 +240,7 @@
       if (user) {
         document.getElementById('loginView').classList.add('hidden');
         document.getElementById('appView').classList.remove('hidden');
-        document.getElementById('userEmailLabel').textContent = `เข้าสู่ระบบด้วย: ${user.email};
+        document.getElementById('userEmailLabel').textContent = `เข้าสู่ระบบด้วย: ${user.email}`;
         listenToRooms();
         listenToTransactions();
       } else {
@@ -302,7 +302,7 @@
     window.setBuildingFilter = (building) => {
       currentBuildingFilter = building;
       ['ALL', 'A1', 'A2'].forEach(key => {
-        const btn = document.getElementById(filter-${key});
+        const btn = document.getElementById(`filter-${key}`);
         if (key === building) {
           btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-slate-900 text-white cursor-pointer';
         } else {
@@ -329,7 +329,7 @@
         `;
         container.appendChild(section);
 
-        const grid = section.querySelector(#grid-${bCode});
+        const grid = section.querySelector(`#grid-${bCode}`);
         list.forEach(room => {
           const isOccupied = room.status === 'occupied';
           const card = document.createElement('div');
@@ -353,7 +353,7 @@
                     <p class="font-semibold truncate">${room.booking.guestName}</p>
                     <p class="text-rose-700 font-medium">฿${Number(room.booking.totalAmount).toLocaleString()} (${room.booking.nights} คืน)</p>
                    </div>`
-                : <p class="text-xs text-emerald-700 font-medium pt-1">แตะเพื่อเช็กอิน</p>
+                : `<p class="text-xs text-emerald-700 font-medium pt-1">แตะเพื่อเช็กอิน</p>`
             }
           `;
           grid.appendChild(card);
@@ -366,25 +366,25 @@
       const occupiedCount = allRooms.filter(r => r.status === 'occupied').length;
       const availableCount = ROOM_DEFINITIONS.length - occupiedCount;
 
-      document.getElementById('statAvailable').textContent = ${availableCount} / ${ROOM_DEFINITIONS.length};
+      document.getElementById('statAvailable').textContent = `${availableCount} / ${ROOM_DEFINITIONS.length}`;
       document.getElementById('statOccupied').textContent = occupiedCount;
 
       const todayStr = new Date().toLocaleDateString('th-TH');
       const todayTx = transactionsList.filter(t => new Date(t.createdAt).toLocaleDateString('th-TH') === todayStr);
       const todaySum = todayTx.reduce((sum, t) => sum + Number(t.totalAmount || 0), 0);
-      document.getElementById('statTodayTotal').textContent = ฿${todaySum.toLocaleString()};
+      document.getElementById('statTodayTotal').textContent = `฿${todaySum.toLocaleString()}`;
 
       const activeShift = document.getElementById('shiftSelect').value;
       const shiftSum = todayTx.filter(t => t.shift === activeShift).reduce((sum, t) => sum + Number(t.totalAmount || 0), 0);
-      document.getElementById('statShiftTitle').textContent = ยอดวันนี้ — ${activeShift};
-      document.getElementById('statShiftTotal').textContent = ฿${shiftSum.toLocaleString()};
+      document.getElementById('statShiftTitle').textContent = `ยอดวันนี้ — ${activeShift}`;
+      document.getElementById('statShiftTotal').textContent = `฿${shiftSum.toLocaleString()}`;
     }
 
     function renderTransactions() {
       const tbody = document.getElementById('transactionsBody');
       tbody.innerHTML = '';
       if (transactionsList.length === 0) {
-        tbody.innerHTML = <tr><td colspan="6" class="py-4 text-center text-slate-400">ยังไม่มีรายการรับเงิน</td></tr>;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">ยังไม่มีรายการรับเงิน</td></tr>`;
         return;
       }
       transactionsList.slice(0, 15).forEach(tx => {
@@ -413,12 +413,12 @@
       const select = document.getElementById('modalRoomSelect');
       select.innerHTML = ROOM_DEFINITIONS.map(r => {
         const st = roomsState[r.id]?.status === 'occupied' ? ' [มีผู้พัก]' : ' [ว่าง]';
-        return <option value="${r.id}">${r.buildingName} — ห้อง ${r.roomNumber} (${r.bedType})${st}</option>;
+        return `<option value="${r.id}">${r.buildingName} — ห้อง ${r.roomNumber} (${r.bedType})${st}</option>`;
       }).join('');
       select.value = roomId;
 
       const isOccupied = room.status === 'occupied' && room.booking;
-      document.getElementById('modalTitle').textContent = isOccupied ? ข้อมูลการเข้าพัก — ห้อง ${room.roomNumber} : เช็กอินห้องพัก;
+      document.getElementById('modalTitle').textContent = isOccupied ? `ข้อมูลการเข้าพัก — ห้อง ${room.roomNumber}` : 'เช็กอินห้องพัก';
       document.getElementById('checkoutBtn').classList.toggle('hidden', !isOccupied);
 
       if (isOccupied) {
@@ -458,7 +458,7 @@
 
       const roomRate = rateType === 'corporate' ? 400 : 450;
       const total = (roomRate * nights) + (extraBeds * 150) + (pets * 100);
-      document.getElementById('totalPreview').textContent = ฿${total.toLocaleString()};
+      document.getElementById('totalPreview').textContent = `฿${total.toLocaleString()}`;
       return total;
     };
 
@@ -488,7 +488,7 @@
 
       await addDoc(collection(db, 'transactions'), {
         roomId,
-        roomLabel: ${def.building === 'A1' ? 'อาคาร 1' : 'อาคาร 2'} ห้อง ${def.roomNumber},
+        roomLabel: `${def.building === 'A1' ? 'อาคาร 1' : 'อาคาร 2'} ห้อง ${def.roomNumber}`,
         guestName,
         rateLabel,
         totalAmount,
@@ -510,5 +510,3 @@
   </script>
 </body>
 </html>
-
-
