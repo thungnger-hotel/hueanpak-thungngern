@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดการห้องพัก — เฮือนพักถุงเงิน</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+  <!-- หน้าจอ Login -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-lg border border-slate-100 p-8">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 text-2xl font-bold mb-3">ถง</div>
+        <h1 class="text-2xl font-bold text-slate-900">เฮือนพักถุงเงิน</h1>
+        <p class="text-sm text-slate-500 mt-1">ระบบจัดการห้องพัก (26 ห้อง • 2 อาคาร)</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">อีเมลผู้ดูแลระบบ</label>
+          <input id="loginEmail" type="email" required placeholder="admin@hueanpak.com"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <p id="loginError" class="text-sm text-red-600 hidden"></p>
+        <button type="submit" id="loginBtn"
+          class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold transition cursor-pointer">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- หน้าจอระบบหลัก -->
+  <div id="appView" class="hidden min-h-screen flex flex-col">
+    <!-- แถบด้านบน -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-lg text-slate-900">เฮือนพักถุงเงิน</span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">เช็กอิน 14:00 • เช็กเอาต์ 12:00</span>
+          </div>
+          <p id="userEmailLabel" class="text-xs text-slate-500"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="shiftSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="กะเช้า (08:00-17:00)">กะเช้า (08:00–17:00)</option>
+            <option value="กะกลางคืน (17:00-08:00)">กะกลางคืน (17:00–08:00)</option>
+          </select>
+          <button onclick="openBookingModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">
+            + เช็กอิน / จองห้อง
+          </button>
+          <button onclick="logoutUser()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">
+            ออกจากระบบ
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+      <!-- การ์ดสรุปยอด -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <p class="text-xs text-slate-500">ห้องว่างทั้งหมด</p>
+          <p id="statAvailable" class="text-2xl font-bold text-emerald-600 mt-1">26 / 26</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <p class="text-xs text-slate-500">ห้องมีผู้เข้าพัก</p>
+          <p id="statOccupied" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <p class="text-xs text-slate-500">ยอดรับวันนี้ (รวมทุกกะ)</p>
+          <p id="statTodayTotal" class="text-2xl font-bold text-slate-900 mt-1">฿0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <p id="statShiftTitle" class="text-xs text-slate-500">ยอดกะเช้า (08:00-17:00)</p>
+          <p id="statShiftTotal" class="text-2xl font-bold text-amber-600 mt-1">฿0</p>
+        </div>
+      </div>
+
+      <!-- ตัวกรองอาคารและสถานะ -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setBuildingFilter('ALL')" id="filter-ALL" class="filter-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-slate-900 text-white cursor-pointer">ทุกอาคาร (26)</button>
+          <button onclick="setBuildingFilter('A1')" id="filter-A1" class="filter-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-slate-100 text-slate-700 cursor-pointer">อาคาร 1 ชั้นเดียว (10)</button>
+          <button onclick="setBuildingFilter('A2')" id="filter-A2" class="filter-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-slate-100 text-slate-700 cursor-pointer">อาคาร 2 สองชั้น (16)</button>
+        </div>
+        <div class="text-xs text-slate-500">
+          เรทราคา: ทั่วไป <b class="text-slate-700">450฿</b> • เซลล์บริษัท <b class="text-slate-700">400฿</b> • เบาะเสริม <b class="text-slate-700">150฿</b> • สัตว์เลี้ยง <b class="text-slate-700">100฿/ตัว</b>
+        </div>
+      </div>
+
+      <!-- โซนแสดงผังห้องพัก -->
+      <div id="roomsContainer" class="space-y-8"></div>
+
+      <!-- ประวัติการเข้าพัก / รายรับล่าสุด -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5">
+        <h2 class="text-base font-bold text-slate-900 mb-3">รายการรับเงิน / เช็กอินล่าสุด</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3">วัน-เวลา</th>
+                <th class="py-2 pr-3">กะ</th>
+                <th class="py-2 pr-3">ห้อง</th>
+                <th class="py-2 pr-3">ผู้เข้าพัก</th>
+                <th class="py-2 pr-3">ประเภท</th>
+                <th class="py-2 pr-3 text-right">ยอดรวม</th>
+              </tr>
+            </thead>
+            <tbody id="transactionsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal เช็กอิน / จัดการห้อง -->
+  <div id="roomModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-900">เช็กอินห้องพัก</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <form id="bookingForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">เลือกห้องพัก</label>
+          <select id="modalRoomSelect" onchange="calculatePreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อผู้เข้าพัก</label>
+            <input id="guestName" type="text" required placeholder="ระบุชื่อลูกค้า" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ประเภทราคา</label>
+            <select id="rateType" onchange="calculatePreview()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="general">ลูกค้าทั่วไป (450฿)</option>
+              <option value="corporate">เซลล์บริษัท (400฿)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">จำนวนคืน</label>
+            <input id="nightsCount" type="number" min="1" value="1" onchange="calculatePreview()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">เบาะเสริม (150฿)</label>
+            <input id="extraBedCount" type="number" min="0" value="0" onchange="calculatePreview()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">สัตว์เลี้ยง (100฿/ตัว)</label>
+            <input id="petCount" type="number" min="0" value="0" onchange="calculatePreview()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">หมายเหตุ</label>
+          <input id="bookingNote" type="text" placeholder="เช่น ทะเบียนรถ, เวลาถึงโดยประมาณ" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between">
+          <span class="text-sm font-medium text-amber-900">ยอดชำระรวมทั้งหมด</span>
+          <span id="totalPreview" class="text-xl font-bold text-amber-700">฿450</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" id="checkoutBtn" onclick="checkoutCurrentRoom()" class="hidden px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium cursor-pointer">
+            เช็กเอาต์ (คืนห้องว่าง)
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">ยกเลิก</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold cursor-pointer">บันทึกเช็กอิน</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, updateDoc, addDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBF--2xF68nBI0Xjb6ac8WY0UY5w-Z-LVE",
+      authDomain: "hueanpak-thungngern.firebaseapp.com",
+      projectId: "hueanpak-thungngern",
+      storageBucket: "hueanpak-thungngern.firebasestorage.app",
+      messagingSenderId: "704103460269",
+      appId: "1:704103460269:web:22ae34a7f6f07503b20524"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // โครงสร้างห้องพัก 26 ห้อง ตามข้อมูลที่พัก
+    const ROOM_DEFINITIONS = [
+      // อาคาร 1: ชั้นเดียว (10 ห้อง) เตียงเดี่ยวทั้งหมด
+      ...[2, 3, 4, 5, 6, 7, 9, 10, 11, 12].map(num => ({
+        id: A1-${String(num).padStart(2, '0')},
+        building: 'A1',
+        buildingName: 'อาคาร 1 (ชั้นเดียว)',
+        roomNumber: String(num),
+        bedType: 'เตียงเดี่ยว'
+      })),
+      // อาคาร 2: 2 ชั้น (16 ห้อง)
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17].map(num => ({
+        id: A2-${String(num).padStart(2, '0')},
+        building: 'A2',
+        buildingName: 'อาคาร 2 (2 ชั้น)',
+        roomNumber: String(num),
+        bedType: [8, 10, 11, 12].includes(num) ? 'เตียงคู่' : 'เตียงเดี่ยว'
+      }))
+    ];
+
+    let roomsState = {};
+    let transactionsList = [];
+    let currentBuildingFilter = 'ALL';
+    let editingRoomId = null;
+
+    // ตรวจสอบสถานะการล็อกอิน
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        document.getElementById('userEmailLabel').textContent = เข้าสู่ระบบด้วย: ${user.email};
+        listenToRooms();
+        listenToTransactions();
+      } else {
+        document.getElementById('appView').classList.add('hidden');
+        document.getElementById('loginView').classList.remove('hidden');
+      }
+    });
+
+    // ล็อกอิน
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        errEl.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    window.logoutUser = () => signOut(auth);
+
+    // ฟังข้อมูลห้องพักแบบ Real-time
+    function listenToRooms() {
+      onSnapshot(collection(db, 'rooms'), (snapshot) => {
+        const map = {};
+        snapshot.forEach(d => { map[d.id] = d.data(); });
+
+        ROOM_DEFINITIONS.forEach(async (def) => {
+          if (!map[def.id]) {
+            const initialData = { ...def, status: 'available', booking: null };
+            roomsState[def.id] = initialData;
+            await setDoc(doc(db, 'rooms', def.id), initialData);
+          } else {
+            roomsState[def.id] = { ...def, ...map[def.id] };
+          }
+        });
+
+        renderRooms();
+        updateSummaryCards();
+      });
+    }
+
+    // ฟังประวัติการรับเงินแบบ Real-time
+    function listenToTransactions() {
+      const q = query(collection(db, 'transactions'), orderBy('createdAt', 'desc'), limit(30));
+      onSnapshot(q, (snapshot) => {
+        transactionsList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderTransactions();
+        updateSummaryCards();
+      });
+    }
+
+    document.getElementById('shiftSelect').addEventListener('change', updateSummaryCards);
+
+    window.setBuildingFilter = (building) => {
+      currentBuildingFilter = building;
+      ['ALL', 'A1', 'A2'].forEach(key => {
+        const btn = document.getElementById(filter-${key});
+        if (key === building) {
+          btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-slate-900 text-white cursor-pointer';
+        } else {
+          btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-sm font-medium bg-slate-100 text-slate-700 cursor-pointer';
+        }
+      });
+      renderRooms();
+    };
+
+    function renderRooms() {
+      const container = document.getElementById('roomsContainer');
+      container.innerHTML = '';
+
+      const buildingsToShow = currentBuildingFilter === 'ALL' ? ['A1', 'A2'] : [currentBuildingFilter];
+
+      buildingsToShow.forEach(bCode => {
+        const list = ROOM_DEFINITIONS.filter(r => r.building === bCode).map(r => roomsState[r.id] || { ...r, status: 'available' });
+        const section = document.createElement('div');
+        section.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold text-slate-900">${list[0].buildingName} (${list.length} ห้อง)</h2>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5" id="grid-${bCode}"></div>
+        `;
+        container.appendChild(section);
+
+        const grid = section.querySelector(#grid-${bCode});
+        list.forEach(room => {
+          const isOccupied = room.status === 'occupied';
+          const card = document.createElement('div');
+          card.onclick = () => openRoomModal(room.id);
+          card.className = `p-4 rounded-2xl border transition cursor-pointer ${
+            isOccupied
+              ? 'bg-rose-50/70 border-rose-200 hover:border-rose-400'
+              : 'bg-white border-slate-200 hover:border-emerald-400'
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-lg font-bold text-slate-900">ห้อง ${room.roomNumber}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full font-medium ${
+                isOccupied ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+              }">${isOccupied ? 'มีผู้พัก' : 'ว่าง'}</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">${room.bedType}</p>
+            ${
+              isOccupied && room.booking
+                ? `<div class="text-xs text-slate-700 border-t border-rose-200/70 pt-2 space-y-0.5">
+                    <p class="font-semibold truncate">${room.booking.guestName}</p>
+                    <p class="text-rose-700 font-medium">฿${Number(room.booking.totalAmount).toLocaleString()} (${room.booking.nights} คืน)</p>
+                   </div>`
+                : <p class="text-xs text-emerald-700 font-medium pt-1">แตะเพื่อเช็กอิน</p>
+            }
+          `;
+          grid.appendChild(card);
+        });
+      });
+    }
+
+    function updateSummaryCards() {
+      const allRooms = ROOM_DEFINITIONS.map(r => roomsState[r.id] || { status: 'available' });
+      const occupiedCount = allRooms.filter(r => r.status === 'occupied').length;
+      const availableCount = ROOM_DEFINITIONS.length - occupiedCount;
+
+      document.getElementById('statAvailable').textContent = ${availableCount} / ${ROOM_DEFINITIONS.length};
+      document.getElementById('statOccupied').textContent = occupiedCount;
+
+      const todayStr = new Date().toLocaleDateString('th-TH');
+      const todayTx = transactionsList.filter(t => new Date(t.createdAt).toLocaleDateString('th-TH') === todayStr);
+      const todaySum = todayTx.reduce((sum, t) => sum + Number(t.totalAmount || 0), 0);
+      document.getElementById('statTodayTotal').textContent = ฿${todaySum.toLocaleString()};
+
+      const activeShift = document.getElementById('shiftSelect').value;
+      const shiftSum = todayTx.filter(t => t.shift === activeShift).reduce((sum, t) => sum + Number(t.totalAmount || 0), 0);
+      document.getElementById('statShiftTitle').textContent = ยอดวันนี้ — ${activeShift};
+      document.getElementById('statShiftTotal').textContent = ฿${shiftSum.toLocaleString()};
+    }
+
+    function renderTransactions() {
+      const tbody = document.getElementById('transactionsBody');
+      tbody.innerHTML = '';
+      if (transactionsList.length === 0) {
+        tbody.innerHTML = <tr><td colspan="6" class="py-4 text-center text-slate-400">ยังไม่มีรายการรับเงิน</td></tr>;
+        return;
+      }
+      transactionsList.slice(0, 15).forEach(tx => {
+        const dt = new Date(tx.createdAt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 pr-3 text-slate-600">${dt}</td>
+          <td class="py-2.5 pr-3 text-slate-600">${tx.shift || '-'}</td>
+          <td class="py-2.5 pr-3 font-medium text-slate-900">${tx.roomLabel}</td>
+          <td class="py-2.5 pr-3 text-slate-800">${tx.guestName}</td>
+          <td class="py-2.5 pr-3 text-slate-600">${tx.rateLabel}</td>
+          <td class="py-2.5 pr-3 text-right font-semibold text-emerald-700">฿${Number(tx.totalAmount).toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.openBookingModal = () => {
+      const firstAvailable = ROOM_DEFINITIONS.find(r => (roomsState[r.id]?.status || 'available') === 'available') || ROOM_DEFINITIONS[0];
+      openRoomModal(firstAvailable.id);
+    };
+
+    window.openRoomModal = (roomId) => {
+      editingRoomId = roomId;
+      const room = roomsState[roomId] || ROOM_DEFINITIONS.find(r => r.id === roomId);
+      const select = document.getElementById('modalRoomSelect');
+      select.innerHTML = ROOM_DEFINITIONS.map(r => {
+        const st = roomsState[r.id]?.status === 'occupied' ? ' [มีผู้พัก]' : ' [ว่าง]';
+        return <option value="${r.id}">${r.buildingName} — ห้อง ${r.roomNumber} (${r.bedType})${st}</option>;
+      }).join('');
+      select.value = roomId;
+
+      const isOccupied = room.status === 'occupied' && room.booking;
+      document.getElementById('modalTitle').textContent = isOccupied ? ข้อมูลการเข้าพัก — ห้อง ${room.roomNumber} : เช็กอินห้องพัก;
+      document.getElementById('checkoutBtn').classList.toggle('hidden', !isOccupied);
+
+      if (isOccupied) {
+        document.getElementById('guestName').value = room.booking.guestName || '';
+        document.getElementById('rateType').value = room.booking.rateType || 'general';
+        document.getElementById('nightsCount').value = room.booking.nights || 1;
+        document.getElementById('extraBedCount').value = room.booking.extraBeds || 0;
+        document.getElementById('petCount').value = room.booking.pets || 0;
+        document.getElementById('bookingNote').value = room.booking.note || '';
+      } else {
+        document.getElementById('guestName').value = '';
+        document.getElementById('rateType').value = 'general';
+        document.getElementById('nightsCount').value = 1;
+        document.getElementById('extraBedCount').value = 0;
+        document.getElementById('petCount').value = 0;
+        document.getElementById('bookingNote').value = '';
+      }
+
+      calculatePreview();
+      const modal = document.getElementById('roomModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeModal = () => {
+      const modal = document.getElementById('roomModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingRoomId = null;
+    };
+
+    window.calculatePreview = () => {
+      const rateType = document.getElementById('rateType').value;
+      const nights = Math.max(1, Number(document.getElementById('nightsCount').value || 1));
+      const extraBeds = Math.max(0, Number(document.getElementById('extraBedCount').value || 0));
+      const pets = Math.max(0, Number(document.getElementById('petCount').value || 0));
+
+      const roomRate = rateType === 'corporate' ? 400 : 450;
+      const total = (roomRate * nights) + (extraBeds * 150) + (pets * 100);
+      document.getElementById('totalPreview').textContent = ฿${total.toLocaleString()};
+      return total;
+    };
+
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const roomId = document.getElementById('modalRoomSelect').value;
+      const def = ROOM_DEFINITIONS.find(r => r.id === roomId);
+      const guestName = document.getElementById('guestName').value.trim();
+      const rateType = document.getElementById('rateType').value;
+      const rateLabel = rateType === 'corporate' ? 'เซลล์บริษัท (400฿)' : 'ลูกค้าทั่วไป (450฿)';
+      const nights = Math.max(1, Number(document.getElementById('nightsCount').value || 1));
+      const extraBeds = Math.max(0, Number(document.getElementById('extraBedCount').value || 0));
+      const pets = Math.max(0, Number(document.getElementById('petCount').value || 0));
+      const note = document.getElementById('bookingNote').value.trim();
+      const totalAmount = calculatePreview();
+      const shift = document.getElementById('shiftSelect').value;
+      const now = Date.now();
+
+      const bookingPayload = {
+        guestName, rateType, rateLabel, nights, extraBeds, pets, note, totalAmount, shift, checkInAt: now
+      };
+
+      await updateDoc(doc(db, 'rooms', roomId), {
+        status: 'occupied',
+        booking: bookingPayload
+      });
+
+      await addDoc(collection(db, 'transactions'), {
+        roomId,
+        roomLabel: ${def.building === 'A1' ? 'อาคาร 1' : 'อาคาร 2'} ห้อง ${def.roomNumber},
+        guestName,
+        rateLabel,
+        totalAmount,
+        shift,
+        createdAt: now
+      });
+
+      closeModal();
+    });
+
+    window.checkoutCurrentRoom = async () => {
+      const roomId = document.getElementById('modalRoomSelect').value;
+      await updateDoc(doc(db, 'rooms', roomId), {
+        status: 'available',
+        booking: null
+      });
+      closeModal();
+    };
+  </script>
+</body>
+</html>
+ส่งเมื่อ 8 นาทีที่แล้ว
+เขียนข้อความ
+เขียนข้อความ
+
+
